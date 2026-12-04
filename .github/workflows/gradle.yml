@@ -106,10 +106,19 @@ jobs:
           name: megalinter-reports
           path: reports
 
+      - name: Fill empty SARIF result messages
+        run: |
+          jq '.runs[].results[]? |=
+              if (.message.text // "") == "" and (.message.markdown // "") == "" and
+                 (.message.id // "") == "" then
+                .message.text = ("MegaLinter reported " + (.ruleId // "an issue") + " without a message.")
+              else . end' \
+            reports/megalinter-reports/megalinter-report.sarif > reports/megalinter-normalized.sarif
+
       - name: Upload code scanning results
         uses: github/codeql-action/upload-sarif@v4.39.4
         with:
-          sarif_file: reports/megalinter-reports/megalinter-report.sarif
+          sarif_file: reports/megalinter-normalized.sarif
           category: MegaLinter-Groovy
           wait-for-processing: true
 
