@@ -188,7 +188,7 @@ publishing {
             base(MavenPublication) {
                 groupId = 'org.maurodata'
                 artifactId = 'dita-dsl-base'
-                version = '3.0.0'
+                version = '3.0.1-SNAPSHOT'
                 artifact(tasks.named('baseJar'))
             }
         }
