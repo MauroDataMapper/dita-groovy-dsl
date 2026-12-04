@@ -10,8 +10,7 @@ Our Gradle build uses the full-library coordinates `org.maurodata:dita-groovy-ds
 
 ## Add the dependency
 
-For a released version available from Maven Central, add the dependency to your Gradle project and replace `<release-version>` with that release's
-version:
+Version `3.0.0` is published to Maven Central. Add it to your Gradle project:
 
 ```groovy
 repositories {
@@ -19,29 +18,7 @@ repositories {
 }
 
 dependencies {
-    implementation "org.maurodata:dita-groovy-dsl:<release-version>"
-}
-```
-
-The current checkout is version `2.0.1-SNAPSHOT`; snapshots are not released through Maven Central. To try this version locally, clone the
-repository and publish it to your local Maven repository:
-
-```shell
-git clone https://github.com/MauroDataMapper/dita-groovy-dsl.git
-cd dita-groovy-dsl
-./gradlew publishToMavenLocal
-```
-
-Then use the snapshot from another Gradle project:
-
-```groovy
-repositories {
-    mavenLocal()
-    mavenCentral()
-}
-
-dependencies {
-    implementation "org.maurodata:dita-groovy-dsl:2.0.1-SNAPSHOT"
+    implementation "org.maurodata:dita-groovy-dsl:3.0.0"
 }
 ```
 
@@ -74,12 +51,29 @@ println xml
 Call `topic.writeToFile(Paths.get("build/welcome.dita"))` to write a topic as a DITA file. To create a multi-topic project map, register topics
 with `DitaProject`; see [Projects]({{ site.baseurl }}/projects/) for a complete example and output layout.
 
-## Build and test from source
+## For contributors: build from source
 
-To build the project, use Java 17 and the checked-in Gradle wrapper:
+Most users should use the published `3.0.0` release above. To build and try the current development version (`3.0.1-SNAPSHOT`), use Java 17
+and the checked-in Gradle wrapper to publish it to your local Maven repository:
 
 ```shell
-./gradlew test
+git clone https://github.com/MauroDataMapper/dita-groovy-dsl.git
+cd dita-groovy-dsl
+./gradlew publishToMavenLocal
 ```
 
-The wrapper downloads the configured Gradle version. `./gradlew build` runs the tests and assembles the library.
+Then use the local snapshot from another Gradle project:
+
+```groovy
+repositories {
+    mavenLocal()
+    mavenCentral()
+}
+
+dependencies {
+    implementation "org.maurodata:dita-groovy-dsl:3.0.1-SNAPSHOT"
+}
+```
+
+Run `./gradlew test` to execute the tests, or `./gradlew build` to test and assemble the library. The wrapper downloads the configured
+Gradle version.
