@@ -4,11 +4,11 @@
 
 ### Requirements
 
-* Java 17 (Temurin)
-* Gradle 7.3.3+
-* Groovy 3.0.9+
+* Java 17 (Temurin) to build the project
+* The included Gradle wrapper (Gradle 9.7.1)
+* Groovy 4.0.25, supplied as a project dependency
 
-All of the above can be installed and easily maintained by using [SDKMAN!](https://sdkman.io/install).
+Java can be installed and maintained using [SDKMAN!](https://sdkman.io/install); the Gradle wrapper downloads the required Gradle version.
 
 ## Introduction
 
@@ -27,7 +27,10 @@ Finally, the project can be used alongside the [DITA Open Toolkit](https://www.d
 The DSL provides an efficient mechanism for generating DITA content.  By way of example, here is how to create a simple topic:
 
 ```groovy
-        Topic topic = Topic.build(id: "my_first_dita_topic") {
+import org.maurodata.dita.elements.langref.base.Topic
+import org.maurodata.dita.enums.Scope
+
+Topic topic = Topic.build(id: "my_first_dita_topic") {
             title "Hello, World!"
             shortdesc "This is an example DITA topic, " +
                       "with some very simple content"
@@ -42,10 +45,10 @@ The DSL provides an efficient mechanism for generating DITA content.  By way of 
                   "laboriosam et velit minima. Qui eveniet officiis sit unde deserunt nam animi accusamus."
             }
             relatedLinks {
-                link (format: Format.HTML, href: "http://www.docbook.org/", scope: Scope.EXTERNAL) {
+                link (format: "html", href: "http://www.docbook.org/", scope: Scope.EXTERNAL) {
                     linktext "DocBook 5"
                 }
-                link (format: Format.HTML, href: "http://www.oasis-open.org/committees/tc_home.php?wg_abbrev=dita", scope: Scope.EXTERNAL) {
+                link (format: "html", href: "http://www.oasis-open.org/committees/tc_home.php?wg_abbrev=dita", scope: Scope.EXTERNAL) {
                     linktext "DITA"
                 }
             }
@@ -76,9 +79,11 @@ Some ways in which the language helps above ordinary groovy markup builders:
 
 - Methods are only available in the appropriate context - for example inside the `relatedLinks` section, there is a `link` method, but no `p` method.
 - Similarly, only appropriate attributes are available: `format` is available on the creation of a `link`, but not on a `topic`.
-- Enumerations are available for attributes where appropriate - note the use of `Format.HTML` which again ensures correct attribute values.
+- Enumerations are available for attributes where appropriate - `scope` uses the `Scope` enum, while `format` is a string.
 
 ### More Details
+
+The following code fragments use the generated `P` and `B` element classes from `org.maurodata.dita.elements.langref.base`.
 
 To create an initial node, use its static `build()` method.  This method takes an optional map of attributes, and a closure that defines its 
 content.  Within the closure, methods are available to create new nodes in exactly the same way - for example the following two fragments of code 
@@ -162,32 +167,31 @@ Note that this content will not be properly validated (and may not be in the fut
 
 ### Validation
 
-:warning: **Under construction**
-
-Any node may be individually validated to return a (possibly-empty) list of error messages.  For example:
+Elements that implement validation expose `validate()`, which returns a list of error messages. For example:
 
 ```groovy
-P.build {
-    
-}.validate()
+import org.maurodata.dita.elements.langref.base.P
+
+P.build { }.validate()
 ```
 
-Should return an empty list.
-
-**Note - this functionality is currently quite basic and needs improvement!**
+Validation is currently limited: most attribute checks are placeholders and return no errors. It does not validate the DITA content model,
+check required child elements, or replace validation by DITA-OT or an XML/DITA schema validator.
 
 
 ### Projects
 
-:warning: **Under construction**
-
-The `DitaProject` class will generate a project structure that matches the 
+The `DitaProject` class generates a project structure that matches the
 [best practice](https://github.com/oxygenxml/dita-project-best-practices) guide here.
 
-First create a DitaProject, and then add topics at given paths.  Internal links will be generated automatically.  You also add external links that 
-are used in `xref` elements in your topics.  
+Create a `DitaProject`, register topics at paths relative to its topics directory, and add topic references to the main map. The project creates
+internal key definitions for registered topics; it does not add navigation entries to the main map automatically. External keys can also be added
+for use from `xref` elements.
 
 ```groovy
+import org.maurodata.dita.DitaProject
+import org.maurodata.dita.elements.langref.base.Topic
+
 Topic topic = Topic.build(id: "myFirstTopic") {
     title "My first Topic"
     body {
@@ -198,11 +202,11 @@ Topic topic = Topic.build(id: "myFirstTopic") {
 
 }
 
-DitaProject ditaProject = new DitaProject(
-    filename: "myFirstDitaProject",
-    title: "My First DITA Project"
-)
-ditaProject.addTopic("", topic, Toc.YES)
+DitaProject ditaProject = new DitaProject("My First DITA Project", "myFirstDitaProject")
+ditaProject.registerTopic("", topic)
+ditaProject.mainMap.topicRef {
+    keyRef "myFirstTopic"
+}
 ```
 
 Finally, you can output the project as a folder of XML files, or use the processor class to generate 
@@ -214,54 +218,46 @@ ditaProject.writeToDirectory("/Documents/folder/myditaFolder")
 Which will output a structure as follows:
 
 ```shell
-DitaTest2
-├── filters
-├── images
-├── links
+myditaFolder/
+├── links/
 │   ├── externalLinks.ditamap
-│   └── internalLinks.ditamap
+│   ├── internalImageLinks.ditamap
+│   ├── internalMapLinks.ditamap
+│   └── internalTopicLinks.ditamap
 ├── myFirstDitaProject.ditamap
-├── reuse
-├── tasks
-├── temp
-└── topics
-    ├── myFirstTopic.dita
+└── topics/
+    └── myFirstTopic.dita
 ```
 
 ### Processor
 
-:warning: **Under construction**
-
-The `DitaProcessor` class can be used to generate publish artefacts from DitaProjects.  For example, given the DitaProject definition above, you 
-can call:
+The `DitaProcessor` class can generate publish artefacts from `DitaProject` instances. It is an instance API; PDF and DOCX output also require
+the corresponding runtime dependencies listed below. For example:
 
 ```groovy
-DitaProcessor.generatePdf(ditaProject, "/Documents/filename.pdf")
+import org.maurodata.dita.processor.DitaProcessor
+
+DitaProcessor ditaProcessor = new DitaProcessor()
+ditaProcessor.generatePdfToPath(ditaProject, "/Documents/filename.pdf")
 ```
 
 To generate a PDF document.
 
-Other methods are available to support other dita `transtypes`, and generic methods to support the passing of other transform types:
+Other instance methods are available for PDF, DOCX, and configured DITA-OT transform types that produce a single output file:
 
 ```groovy
-    static byte[] runTransform(DitaProject ditaProject, String transtype) {
-        ...
-    }
-
-    static void runTransform(DitaProject ditaProject, String transtype, String filename) {
-        ...
-    }
-
-    static void runTransform(DitaProject ditaProject, String transtype, File file) {
-        ...
-    }
+byte[] pdf = ditaProcessor.generateTransType(ditaProject, "pdf2")
+ditaProcessor.generateTransTypeToPath(ditaProject, "docx", "build/output.docx")
 ```
+
+`DitaProcessor` does not currently return multi-file transformations such as HTML5 for a multi-topic map; use DITA-OT directly for those
+outputs.
 
 ## Dependencies
 
-Some of the plugins require addtl dependencies at runtime. 
-To keep the included package small we have these configured as `runtimeOnly` dependencies therefore if you want to use these plugins you will need to include the 
-additional dependencies
+The full `org.maurodata:dita-groovy-dsl` publication declares its plugin libraries as runtime dependencies, which Gradle and Maven consumers
+should normally resolve transitively. The declarations below are useful when building from source or managing a custom runtime classpath. See the
+[documentation site](https://maurodatamapper.github.io/dita-groovy-dsl/dependencies/) for the configured output formats and the current single-file output limitation.
 
 ## org.dita.pdf2.fop
 

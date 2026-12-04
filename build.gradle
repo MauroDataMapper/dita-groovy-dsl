@@ -173,7 +173,7 @@ publishing {
 
     repositories {
         maven {
-            name = 'MauroSnapshot'
+            name = 'MauroSnapshotRepository'
             url = 'https://mauro-repository.com/libs-snapshot-local'
             credentials(PasswordCredentials)
             authentication {
@@ -183,18 +183,14 @@ publishing {
     }
 
     publications {
-/*        mavenJava(MavenPublication) {
-            groupId = 'org.maurodata'
-            artifactId = 'dita-dsl'
-            version = "2.0.0-SNAPSHOT"
-            from components.java
-        }
-*/        // new lite publication (dita-dsl-base)
-        base(MavenPublication) {
-            groupId = 'org.maurodata'
-            artifactId = 'dita-dsl-base'
-            version = '2.0.0-SNAPSHOT'
-            artifact(tasks.named('baseJar'))
+        // new lite publication (dita-dsl-base)
+        if (project.version.toString().endsWith('-SNAPSHOT')) {
+            base(MavenPublication) {
+                groupId = 'org.maurodata'
+                artifactId = 'dita-dsl-base'
+                version = '3.0.0'
+                artifact(tasks.named('baseJar'))
+            }
         }
     }
 }
