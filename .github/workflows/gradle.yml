@@ -20,7 +20,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Java and Gradle
-        uses: MauroDataMapper/mauro-ci/actions/setup-gradle-java@7f1066948f95a797f99a160545acf2b7145b886b
+        uses: MauroDataMapper/mauro-ci/actions/setup-gradle-java@6501f27d0c1eee5df4ff4ca50dd5515135f366f6
         with:
           java-version: "17"
 
@@ -30,46 +30,18 @@ jobs:
         run: ./gradlew --no-daemon --max-workers=1 assemble license test
 
       - name: Upload JUnit results
-        uses: MauroDataMapper/mauro-ci/actions/upload-junit-results@7f1066948f95a797f99a160545acf2b7145b886b
+        uses: MauroDataMapper/mauro-ci/actions/upload-junit-results@6501f27d0c1eee5df4ff4ca50dd5515135f366f6
         with:
           artifact-name: junit-results
           path: "**/build/test-results/**/*.xml"
 
   lint:
-    runs-on: ubuntu-latest
+    uses: MauroDataMapper/mauro-ci/.github/workflows/megalinter.yml@6501f27d0c1eee5df4ff4ca50dd5515135f366f6
     permissions:
       contents: read
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Install shared MegaLinter configuration
-        uses: MauroDataMapper/mauro-ci/actions/prepare-megalinter@7f1066948f95a797f99a160545acf2b7145b886b
-        with:
-          language: groovy
-          scan-mode: full
-
-      - name: Run MegaLinter
-        uses: oxsecurity/megalinter/flavors/java@v10.2.0
-        env:
-          VALIDATE_ALL_CODEBASE: true
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-          LINTER_RULES_PATH: config/codenarc
-          DISABLE_ERRORS: "true"
-          SARIF_REPORTER: "true"
-
-      - name: Upload MegaLinter reports
-        if: always()
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: megalinter-reports
-          path: |
-            megalinter-reports/
-            mega-linter.log
-          retention-days: 7
-          if-no-files-found: warn
+    with:
+      language: groovy
+      scan-mode: full
 
   test-report:
     needs: build
@@ -78,7 +50,7 @@ jobs:
       actions: read
       checks: write
       contents: read
-    uses: MauroDataMapper/mauro-ci/.github/workflows/junit-report.yml@7f1066948f95a797f99a160545acf2b7145b886b
+    uses: MauroDataMapper/mauro-ci/.github/workflows/junit-report.yml@6501f27d0c1eee5df4ff4ca50dd5515135f366f6
     with:
       artifact-name: junit-results
       report-name: Test Results
@@ -90,76 +62,45 @@ jobs:
       github.event_name == 'push' &&
       (github.ref == 'refs/heads/main' ||
        github.ref == 'refs/heads/develop')
-    runs-on: ubuntu-latest
     permissions:
       actions: read
       contents: read
       security-events: write
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Download MegaLinter report
-        uses: actions/download-artifact@v8.0.2
-        with:
-          name: megalinter-reports
-          path: reports
-
-      - name: Upload code scanning results
-        uses: github/codeql-action/upload-sarif@v4.39.4
-        with:
-          sarif_file: reports/megalinter-reports/megalinter-report.sarif
-          category: MegaLinter-Groovy
-          wait-for-processing: true
+    uses: MauroDataMapper/mauro-ci/.github/workflows/sarif-upload.yml@6501f27d0c1eee5df4ff4ca50dd5515135f366f6
+    with:
+      artifact-name: megalinter-reports
+      sarif-path: megalinter-reports/megalinter-report.sarif
+      category: MegaLinter-Groovy
 
   publish-snapshot:
     needs: [build, lint, test-report]
     if: success() && github.ref == 'refs/heads/develop'
-    runs-on: ubuntu-latest
     permissions:
       contents: read
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up Java and Gradle
-        uses: MauroDataMapper/mauro-ci/actions/setup-gradle-java@7f1066948f95a797f99a160545acf2b7145b886b
-        with:
-          java-version: "17"
-
-      - name: Publish snapshot
-        env:
-          GRADLE_OPTS: -Xmx4g -XX:MaxMetaspaceSize=512m
-          ORG_GRADLE_PROJECT_MauroSnapshotUsername: ${{ secrets.MAURO_SNAPSHOT_REPOSITORY_USERNAME }}
-          ORG_GRADLE_PROJECT_MauroSnapshotPassword: ${{ secrets.MAURO_SNAPSHOT_REPOSITORY_PASSWORD }}
-        run: ./gradlew --stacktrace --no-daemon --max-workers=1 publishAllPublicationsToMauroSnapshotRepository
+    uses: MauroDataMapper/mauro-ci/.github/workflows/gradle-publish.yml@6501f27d0c1eee5df4ff4ca50dd5515135f366f6
+    with:
+      target: snapshot
+      java-version: "17"
+    secrets:
+      SIGNING_KEY: ${{ secrets.SIGNING_IN_MEMORY_KEY }}
+      SIGNING_PASSWORD: ${{ secrets.SIGNING_IN_MEMORY_KEY_PASSWORD }}
+      REPOSITORY_USERNAME: ${{ secrets.MAURO_SNAPSHOT_REPOSITORY_USERNAME }}
+      REPOSITORY_PASSWORD: ${{ secrets.MAURO_SNAPSHOT_REPOSITORY_PASSWORD }}
 
   publish-maven-central:
     needs: [build, lint, test-report]
     if: success() && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
     permissions:
       contents: read
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up Java and Gradle
-        uses: MauroDataMapper/mauro-ci/actions/setup-gradle-java@7f1066948f95a797f99a160545acf2b7145b886b
-        with:
-          java-version: "17"
-
-      - name: Publish to Maven Central
-        env:
-          GRADLE_OPTS: -Xmx4g -XX:MaxMetaspaceSize=512m
-          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_IN_MEMORY_KEY }}
-          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_IN_MEMORY_KEY_PASSWORD }}
-          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.SONATYPE_USERNAME }}
-          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.SONATYPE_PASSWORD }}
-        run: ./gradlew --stacktrace --no-daemon --max-workers=1 publishMavenPublicationToMavenCentralRepository
+    uses: MauroDataMapper/mauro-ci/.github/workflows/gradle-publish.yml@6501f27d0c1eee5df4ff4ca50dd5515135f366f6
+    with:
+      target: maven-central
+      java-version: "17"
+    secrets:
+      SIGNING_KEY: ${{ secrets.SIGNING_IN_MEMORY_KEY }}
+      SIGNING_PASSWORD: ${{ secrets.SIGNING_IN_MEMORY_KEY_PASSWORD }}
+      REPOSITORY_USERNAME: ${{ secrets.SONATYPE_USERNAME }}
+      REPOSITORY_PASSWORD: ${{ secrets.SONATYPE_PASSWORD }}
 
   notify:
     if: >-
@@ -167,7 +108,7 @@ jobs:
       (github.event_name != 'pull_request' ||
        github.event.pull_request.head.repo.full_name == github.repository)
     needs: [build, lint, test-report, sarif-upload, publish-snapshot, publish-maven-central]
-    uses: MauroDataMapper/mauro-ci/.github/workflows/zulip-notify.yml@7f1066948f95a797f99a160545acf2b7145b886b
+    uses: MauroDataMapper/mauro-ci/.github/workflows/zulip-notify.yml@6501f27d0c1eee5df4ff4ca50dd5515135f366f6
     with:
       workflow-name: Java CI with Gradle
       build-result: ${{ needs.build.result == 'success' && needs.test-report.result == 'failure' && 'failure' || needs.build.result }}
