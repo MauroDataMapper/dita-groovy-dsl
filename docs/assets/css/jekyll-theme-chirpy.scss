@@ -1,0 +1,115 @@
+---
+---
+
+@use 'abstracts/variables' with (
+  $theme: '{{ site.theme_mode }}'
+);
+
+/* prettier-ignore */
+@use 'main
+{%- if jekyll.environment == 'production' -%}
+  .bundle
+{%- endif -%}
+';
+
+/* append your custom style below */
+:root:root,
+html:root[data-mode] {
+  --sidebar-bg: #002147;
+  --sidebar-border-color: #002147;
+  --site-title-color: #ffffff;
+  --site-subtitle-color: #c9d6e6;
+  --sidebar-muted-color: #c9d6e6;
+  --sidebar-active-color: #ffffff;
+  --sidebar-hover-bg: rgb(255 255 255 / 12%);
+  --sidebar-btn-bg: #00316b;
+  --sidebar-btn-color: #c9d6e6;
+}
+
+html:root[data-bs-theme='light'] {
+  --main-bg: #ffffff;
+}
+
+html[data-bs-theme='light'] #main-wrapper,
+html[data-bs-theme='light'] #main-wrapper > .container {
+  background-image: linear-gradient(180deg, #ffffff 0%, #f4f8fc 100%);
+}
+
+.mdm-logo,
+.mdm-logo-footer {
+  height: 3rem;
+  width: auto;
+  background-color: #002147;
+  padding: 1rem 1.5rem;
+  box-sizing: content-box;
+  border-radius: 0.5rem;
+}
+
+.mdm-logo-footer {
+  height: 1.5rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: 0.3rem;
+}
+
+#sidebar #avatar {
+  display: none;
+}
+
+#main-wrapper {
+  flex-wrap: wrap;
+}
+
+#site-footer {
+  flex: 0 0 100%;
+  background-color: #e9ecef;
+  color: #495057;
+  padding: 0.5rem 1rem;
+
+  html[data-bs-theme='dark'] & {
+    background-color: #2a2a2e;
+    color: #c9d6e6;
+
+    a {
+      color: #ffffff;
+    }
+  }
+
+  footer {
+    background-color: transparent;
+    border-top: none;
+    height: auto;
+    padding: 0;
+    margin: 0;
+    color: inherit;
+  }
+
+  p {
+    margin: 0.15rem 0;
+    font-size: 0.875rem;
+    line-height: 1.25;
+  }
+
+  a {
+    color: #002147;
+  }
+}
+
+#mode-toggle-wrapper {
+  margin-left: 0.5rem;
+  flex-shrink: 0;
+}
+
+#topbar #mode-toggle {
+  color: var(--topbar-text-color);
+  padding: 0.25rem 0.5rem;
+
+  > i {
+    display: none;
+    font-size: 1.1rem;
+  }
+}
+
+:root[data-bs-theme='light'] #topbar #mode-toggle > i[data-theme-mode='light'],
+:root[data-bs-theme='dark'] #topbar #mode-toggle > i[data-theme-mode='dark'] {
+  display: inline-block;
+}
